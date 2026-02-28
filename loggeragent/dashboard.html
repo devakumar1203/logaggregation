@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure Monitor - Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent-primary: #2563eb;
+            --accent-hover: #1d4ed8;
+            --alert-red: #dc2626;
+            --alert-bg: #fee2e2;
+            --ok-green: #059669;
+            --ok-bg: #d1fae5;
+            --border-color: #e2e8f0;
+            --sidebar-bg: #1e293b;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        #dashboard-view {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .logout-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: auto;
+        }
+
+        .logout-btn:hover {
+            background: #f1f5f9;
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        #notification-center {
+            display: none;
+            margin-bottom: 2.5rem;
+        }
+
+        #notification-center h3 {
+            color: var(--text-primary);
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .alert-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .alert-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-primary);
+            padding: 1.25rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .alert-card.critical {
+            border-left-color: var(--alert-red);
+        }
+
+        .alert-card .agent {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-card .details {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .alert-card .time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: var(--surface-color);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+        }
+
+        .controls label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        select {
+            padding: 0.5rem 2rem 0.5rem 1rem;
+            background: #f8fafc;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            font-size: 0.875rem;
+        }
+
+        .table-container {
+            background: var(--surface-color);
+            border-radius: 12px;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 1rem 1.5rem;
+            background-color: #f8fafc;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.875rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-ok {
+            background-color: var(--ok-bg);
+            color: var(--ok-green);
+        }
+
+        .badge-critical {
+            background-color: var(--alert-bg);
+            color: var(--alert-red);
+        }
+
+        .metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            #dashboard-view {
+                padding: 1rem;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+                margin-bottom: 1.5rem;
+            }
+
+            .logout-btn {
+                width: 100%;
+            }
+
+            .alert-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: left;
+            }
+
+            #last-updated {
+                font-size: 0.75rem;
+            }
+
+            th,
+            td {
+                padding: 0.75rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="dashboard-view">
+        <header>
+            <h2>Infrastructure Monitor</h2>
+            <button class="logout-btn" onclick="handleLogout()">Terminate Session</button>
+        </header>
+
+        <div id="notification-center">
+            <h3>Recent Agent Logs</h3>
+            <div class="alert-grid" id="alert-grid">
+            </div>
+        </div>
+
+        <div class="controls">
+            <div>
+                <label style="margin-right: 12px;">Filter by Node:</label>
+                <select id="agent-select" onchange="applyFilter()">
+                    <option value="ALL">All Agents</option>
+                </select>
+            </div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: var(--accent-primary);"
+                id="last-updated">
+                Synchronizing...
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Agent ID</th>
+                        <th>CPU Load</th>
+                        <th>RAM Load</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api';
+
+        let currentLogs = [];
+        let pollingInterval = null;
+
+        function handleLogout() {
+            clearInterval(pollingInterval);
+            window.location.href = '/';
+        }
+
+        async function fetchDashboardData() {
+            try {
+                const [alertsRes, metricsRes] = await Promise.all([
+                    fetch(`${API_BASE_URL}/alerts`),
+                    fetch(`${API_BASE_URL}/metrics`)
+                ]);
+
+                if (!alertsRes.ok || !metricsRes.ok) throw new Error("API Connection Failed");
+
+                const alertsData = await alertsRes.json();
+                currentLogs = await metricsRes.json();
+
+                const latestCriticalPerAgent = {};
+                alertsData.forEach(alert => {
+                    if (!latestCriticalPerAgent[alert.agent_id] || alert.timestamp > latestCriticalPerAgent[alert.agent_id].timestamp) {
+                        latestCriticalPerAgent[alert.agent_id] = alert;
+                    }
+                });
+
+                const activeAlerts = Object.values(latestCriticalPerAgent);
+
+                renderAlerts(activeAlerts);
+                updateDropdown();
+                applyFilter();
+
+                document.getElementById('last-updated').innerText = "Last Sync: " + new Date().toLocaleTimeString();
+                document.getElementById('last-updated').style.color = "var(--accent-primary)";
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('last-updated').innerText = "Connection Interrupted. Retrying...";
+                document.getElementById('last-updated').style.color = "var(--alert-red)";
+            }
+        }
+
+        function renderAlerts(alerts) {
+            const notifCenter = document.getElementById('notification-center');
+            const alertGrid = document.getElementById('alert-grid');
+
+            alertGrid.innerHTML = '';
+
+            if (alerts.length === 0) {
+                notifCenter.style.display = 'none';
+                return;
+            }
+
+            notifCenter.style.display = 'block';
+
+            alerts.forEach(alert => {
+                if (!alert || !alert.metrics) return;
+
+                const timeString = new Date(alert.timestamp * 1000).toLocaleString();
+                const isCritical = alert.metrics.cpu_usage_percent > 90 || alert.metrics.memory_usage_percent > 95;
+                let cardClass = 'alert-card';
+                if (isCritical) {
+                    cardClass = 'alert-card critical';
+                }
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.innerHTML = `
+                    <div class="agent">${alert.agent_id}</div>
+                    <div class="details">
+                        Recent Activity: <span class="metric-value">CPU: ${alert.metrics.cpu_usage_percent.toFixed(1)}%</span> | 
+                        <span class="metric-value">RAM: ${alert.metrics.memory_usage_percent.toFixed(1)}%</span>
+                    </div>
+                    <div class="time">${timeString}</div>
+                `;
+                alertGrid.appendChild(card);
+            });
+        }
+
+        function updateDropdown() {
+            const select = document.getElementById('agent-select');
+            const currentValue = select.value;
+
+            const uniqueAgents = [...new Set(currentLogs.map(log => log.agent_id))];
+
+            select.innerHTML = '<option value="ALL">All Agents</option>';
+            uniqueAgents.forEach(agent => {
+                const option = document.createElement('option');
+                option.value = agent;
+                option.textContent = agent;
+                if (agent === currentValue) option.selected = true;
+                select.appendChild(option);
+            });
+        }
+
+        function applyFilter() {
+            const selectedAgent = document.getElementById('agent-select').value;
+            const tableBody = document.getElementById('table-body');
+            tableBody.innerHTML = '';
+
+            let logsToDisplay;
+            if (selectedAgent === 'ALL') {
+                logsToDisplay = currentLogs;
+            } else {
+                logsToDisplay = currentLogs.filter(log => log.agent_id === selectedAgent);
+            }
+
+            logsToDisplay.forEach(log => {
+                let cpu;
+                if (log.metrics && log.metrics.cpu_usage_percent !== undefined) {
+                    cpu = log.metrics.cpu_usage_percent.toFixed(1);
+                } else {
+                    cpu = 'N/A';
+                }
+
+                let ram;
+                if (log.metrics && log.metrics.memory_usage_percent !== undefined) {
+                    ram = log.metrics.memory_usage_percent.toFixed(1);
+                } else {
+                    ram = 'N/A';
+                }
+
+                let isCritical = false;
+                if (log.metrics) {
+                    if (log.metrics.cpu_usage_percent > 90 || log.metrics.memory_usage_percent > 95) {
+                        isCritical = true;
+                    }
+                }
+
+                const timeString = new Date(log.timestamp * 1000).toLocaleTimeString();
+
+                const row = document.createElement('tr');
+                if (isCritical) {
+                    row.style.backgroundColor = "rgba(220, 38, 38, 0.05)";
+                }
+
+                let badgeClass = 'badge badge-ok';
+                let statusText = 'STABLE';
+                if (isCritical) {
+                    badgeClass = 'badge badge-critical';
+                    statusText = 'CRITICAL';
+                }
+
+                row.innerHTML = `
+                    <td style="font-family: 'JetBrains Mono', monospace;">${timeString}</td>
+                    <td style="font-weight: 600; color: var(--accent-primary);">${log.agent_id}</td>
+                    <td class="metric-value">${cpu}${cpu !== 'N/A' ? '%' : ''}</td>
+                    <td class="metric-value">${ram}${ram !== 'N/A' ? '%' : ''}</td>
+                    <td><span class="${badgeClass}">${statusText}</span></td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDashboardData();
+            pollingInterval = setInterval(fetchDashboardData, 5000);
+        });
+    </script>
+</body>
+
+</html>
